@@ -37,7 +37,7 @@ inputs:
     description: "art only: IANA time zone (e.g. Asia/Shanghai) whose calendar day is 'today' for the grid end, the git --since cutoff and stats.json end. Does not re-bucket history; UTC keeps output identical on every runner"
     default: UTC
   snake:
-    description: "art only: snake look. ghost (default), daily = rotate the twelve looks one per day, or one of classic, dragon, caterpillar, robot, dino, ghost, centipede, shrimp, rocket, beetle, tank, snail"
+    description: "art only: snake look. ghost (default), daily = rotate the twelve looks one per day, or one of classic, dragon, caterpillar, robot, dino, ghost, centipede, shrimp, locomotive, rocket, beetle, tank, snail"
     default: ghost
   snake-color:
     description: "art only: #rrggbb replacing the snake colour in the light SVGs; outline and belly follow it"
