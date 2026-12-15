@@ -27,6 +27,16 @@ function chrome() {
   return found;
 }
 
+/** Fail with a readable message instead of a spawnSync ENOENT stack. */
+function ffmpeg() {
+  try {
+    execFileSync('ffmpeg', ['-version'], { stdio: 'pipe' });
+  } catch {
+    throw new Error('ffmpeg not found on PATH; install it (apt-get install -y ffmpeg, brew install ffmpeg)');
+  }
+  return 'ffmpeg';
+}
+
 /** N frames laid out in a grid, each paused at its own point in the loop. */
 function sheet(svg, { frames, dur, scale, cols, cellW, cellH }) {
   const cells = [];
@@ -61,6 +71,7 @@ export function svgToGif(input, output, { fps = 8, frames = 120, scale = 1 } = {
   const rows = Math.ceil(frames / cols);
 
   const dir = mkdtempSync(join(tmpdir(), 'gif-'));
+  const ff = ffmpeg();
   try {
     const page = join(dir, 'sheet.html');
     writeFileSync(page, sheet(svg, { frames, dur, scale, cols, cellW, cellH }));
@@ -73,10 +84,10 @@ export function svgToGif(input, output, { fps = 8, frames = 120, scale = 1 } = {
     for (let i = 0; i < frames; i++) {
       const x = (i % cols) * cellW;
       const y = Math.floor(i / cols) * cellH;
-      execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', png, '-vf', `crop=${cellW}:${cellH}:${x}:${y}`, '-frames:v', '1',
+      execFileSync(ff, ['-v', 'error', '-y', '-i', png, '-vf', `crop=${cellW}:${cellH}:${x}:${y}`, '-frames:v', '1',
         join(dir, `f${String(i).padStart(4, '0')}.png`)], { stdio: 'pipe' });
     }
-    execFileSync('ffmpeg', ['-v', 'error', '-y', '-framerate', String(fps), '-i', join(dir, 'f%04d.png'),
+    execFileSync(ff, ['-v', 'error', '-y', '-framerate', String(fps), '-i', join(dir, 'f%04d.png'),
       '-vf', 'split[a][b];[a]palettegen=max_colors=128:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=5',
       '-loop', '0', output], { stdio: 'pipe' });
   } finally {
@@ -96,6 +107,11 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   });
   const [input, output] = positionals;
   if (!input || !output) throw new Error('usage: gif.mjs <in.svg> <out.gif> [--fps 8] [--frames 120] [--scale 1]');
-  const info = svgToGif(input, output, { fps: Number(values.fps), frames: Number(values.frames), scale: Number(values.scale) });
-  console.log(`${input} -> ${output}: ${info.frames} frames at ${info.fps} fps, ${info.width}x${info.height}, ${info.dur}s loop`);
+  try {
+    const info = svgToGif(input, output, { fps: Number(values.fps), frames: Number(values.frames), scale: Number(values.scale) });
+    console.log(`${input} -> ${output}: ${info.frames} frames at ${info.fps} fps, ${info.width}x${info.height}, ${info.dur}s loop`);
+  } catch (err) {
+    console.error(`gif.mjs: ${err.message}`);
+    process.exit(1);
+  }
 }

@@ -39,7 +39,10 @@ jobs:
           out-dir: dist/demo
           snake: daily # the README's showcase snake changes look every day
       # The article's GIFs live on the output branch too, so the look rotates
-      # daily without a single commit to main. Chrome and ffmpeg ship with the runner.
+      # daily without a single commit to main. Chrome ships with the runner;
+      # ffmpeg does not (ubuntu-latest dropped it), so install it first.
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null # update first: a stale mirror index 404s
       - name: Render the showcase snake as GIFs
         run: |
           node bin/gif.mjs dist/demo/snake.svg dist/demo/snake.gif --fps 8 --frames 96
