@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { assignLevels, buildGrid, countDates, fromCommitActivity, fromContributionCalendar, gridStart, mergeCounts, period, streaks } from '../src/calendar.js';
+import { DEFAULT_TIMEZONE, assignLevels, assertTimeZone, buildGrid, countDates, fromCommitActivity, fromContributionCalendar, gridStart, mergeCounts, period, streaks, todayIn } from '../src/calendar.js';
 
 const TODAY = new Date('2026-10-09T15:00:00Z'); // a Friday
 
@@ -97,4 +97,40 @@ test('gridStart validates its options', () => {
   // minWeeks is clamped to 1..53
   assert.equal(gridStart(new Map(), end, { window: 'auto', minWeeks: 0 }).toISOString().slice(0, 10), '2026-10-04');
   assert.equal(gridStart(new Map(), end, { window: 'auto', minWeeks: 99 }).toISOString().slice(0, 10), '2025-10-05');
+});
+
+test('todayIn resolves the calendar day in the chosen time zone', () => {
+  const at = new Date('2026-10-09T15:00:00Z'); // Tokyo is already Saturday 10-10
+  assert.equal(todayIn('UTC', at).toISOString(), '2026-10-09T00:00:00.000Z');
+  assert.equal(todayIn(undefined, at).toISOString(), '2026-10-09T00:00:00.000Z');
+  assert.equal(todayIn('Asia/Tokyo', at).toISOString(), '2026-10-10T00:00:00.000Z');
+  assert.equal(todayIn('America/New_York', at).toISOString(), '2026-10-09T00:00:00.000Z');
+  // New York is still on the previous day while UTC has rolled over
+  const late = new Date('2026-10-10T03:00:00Z');
+  assert.equal(todayIn('UTC', late).toISOString(), '2026-10-10T00:00:00.000Z');
+  assert.equal(todayIn('America/New_York', late).toISOString(), '2026-10-09T00:00:00.000Z');
+  // DST switch days do not skip or repeat a date
+  assert.equal(todayIn('America/New_York', new Date('2026-03-08T04:30:00Z')).toISOString(), '2026-03-07T00:00:00.000Z');
+  assert.equal(todayIn('America/New_York', new Date('2026-03-08T05:30:00Z')).toISOString(), '2026-03-08T00:00:00.000Z');
+});
+
+test('todayIn rejects offset strings and unknown time zones', () => {
+  for (const bad of ['Mars/Olympus', '+08:00', 'UTC+8', '', 'Asia/Tokyo ', 8]) {
+    assert.throws(() => todayIn(bad, TODAY), /timezone must be an IANA time zone/);
+  }
+  assert.equal(DEFAULT_TIMEZONE, 'UTC');
+  assert.equal(assertTimeZone('Asia/Shanghai'), 'Asia/Shanghai');
+  assert.equal(assertTimeZone(), 'UTC');
+});
+
+test('a time zone only moves the grid end, not the data buckets', () => {
+  const counts = new Map([['2026-10-09', 2], ['2026-10-10', 1]]);
+  const at = new Date('2026-10-09T15:00:00Z');
+  const utc = buildGrid(counts, todayIn('UTC', at));
+  const tokyo = buildGrid(counts, todayIn('Asia/Tokyo', at));
+  assert.equal(utc.end, '2026-10-09');
+  assert.equal(utc.total, 2);
+  assert.equal(tokyo.end, '2026-10-10');
+  assert.equal(tokyo.total, 3);
+  assert.equal(tokyo.weeks.at(-1).length, 7); // Sunday 10-04 .. Saturday 10-10
 });

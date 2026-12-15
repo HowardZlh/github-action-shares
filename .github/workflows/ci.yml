@@ -21,6 +21,8 @@ jobs:
           node-version: 22
       - name: Tests + coverage gate (lines 90%, branches 80%)
         run: npm run coverage
+      - name: Tests under a non-UTC timezone
+        run: TZ=Asia/Tokyo npm test
       - name: Run the action against this repo
         uses: ./
         with:

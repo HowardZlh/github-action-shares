@@ -151,6 +151,7 @@ test('renderAll writes eight SVGs and stats.json; activity is the snake once the
   assert.equal(stats.total, grid.total);
   assert.equal(stats.weeks, undefined);
   assert.equal(stats.lastActive, '2026-10-09');
+  assert.equal(stats.timezone, 'UTC');
 
   const young = buildGrid(new Map([['2026-09-28', 20], ['2026-10-09', 1]]), TODAY, { window: 'auto' });
   const out2 = mkdtempSync(join(tmpdir(), 'art-'));

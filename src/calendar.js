@@ -4,7 +4,39 @@
 
 export const DAY_MS = 86_400_000;
 
+export const DEFAULT_TIMEZONE = 'UTC';
+
 export const isoDate = (d) => d.toISOString().slice(0, 10);
+
+// IANA names only ("UTC" or "Area/Location"). Intl also accepts offset strings
+// such as "+08:00"; a workflow input shouldn't.
+const TZ_NAME = /^[A-Za-z][A-Za-z0-9_+-]*(?:\/[A-Za-z0-9_+-]+)*$/;
+
+/** Throws unless `timeZone` is an IANA zone name Node knows. */
+export function assertTimeZone(timeZone = DEFAULT_TIMEZONE) {
+  const fail = () => {
+    throw new Error(`timezone must be an IANA time zone (got "${timeZone}")`);
+  };
+  if (typeof timeZone !== 'string' || !TZ_NAME.test(timeZone)) fail();
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone });
+  } catch {
+    fail();
+  }
+  return timeZone;
+}
+
+/**
+ * Midnight UTC of the calendar day `now` falls on in `timeZone` (default UTC).
+ * Only the day matters: history stays in GitHub's UTC day buckets, so the grid
+ * math below stays pure UTC and no local-time hours leak into the result.
+ */
+export function todayIn(timeZone = DEFAULT_TIMEZONE, now = new Date()) {
+  const tz = assertTimeZone(timeZone);
+  const parts = new Intl.DateTimeFormat('en-US', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(now);
+  const part = (type) => parts.find((p) => p.type === type).value;
+  return new Date(`${part('year')}-${part('month')}-${part('day')}T00:00:00Z`);
+}
 
 const utcMidnight = (d) => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
 
