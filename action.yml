@@ -1,5 +1,5 @@
-name: README Showcase Art
-description: Animated contribution heatmap, snake and 3D skyline SVGs for any repo, org or user, cropped to a young project's lifetime, plus auto-updated stars and activity blocks. Zero dependencies.
+name: Commit Grazer
+description: Animated contribution snake, heatmap and 3D skyline for your README. Twelve snake looks, zero dependencies.
 author: HowardZlh
 branding:
   icon: activity
