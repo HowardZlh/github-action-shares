@@ -2,6 +2,7 @@
 // Usage:
 //   showcase.mjs art    --source repo|org|user --target <owner/repo|org|user> [--git <dir>] [--out dist] [--label commits]
 //                       [--window year|auto] [--min-weeks 8] [--min-days 10] [--timezone UTC]
+//                       [--snake ghost|daily|<look>] [--snake-color #rrggbb] [--snake-color-dark #rrggbb] [--snake-head '<circle r="5"/>']
 //   showcase.mjs readme --file README.md [--repos a/b,c/d] [--org <org>] [--activity users:<login>|orgs:<org>] [--limit 8]
 // Token: GITHUB_TOKEN or GH_TOKEN.
 
@@ -16,6 +17,7 @@ import { MIN_ACTIVE_DAYS, renderCard } from '../src/render/card.js';
 import { renderHeatmap } from '../src/render/heatmap.js';
 import { renderSkyline } from '../src/render/skyline.js';
 import { renderSnake } from '../src/render/snake.js';
+import { DEFAULT_SNAKE } from '../src/render/sprites.js';
 
 const list = (s) => (s ? s.split(/[\s,]+/).filter(Boolean) : []);
 
@@ -52,9 +54,19 @@ export async function loadCounts({ source, target, git, client, timeZone = DEFAU
  * `minDays` active days, a two-line text card before that. A README that points
  * at activity.svg never shows a near-empty grid and never needs editing.
  */
-export function renderAll(grid, { out, label, minDays = MIN_ACTIVE_DAYS, timezone = DEFAULT_TIMEZONE }) {
+export function renderAll(grid, {
+  out,
+  label,
+  minDays = MIN_ACTIVE_DAYS,
+  timezone = DEFAULT_TIMEZONE,
+  snake = DEFAULT_SNAKE,
+  snakeColor = '',
+  snakeColorDark = '',
+  snakeHead = '',
+}) {
   mkdirSync(out, { recursive: true });
   const files = [];
+  const snakeOpts = { snake, snakeColor, snakeColorDark, snakeHead };
   for (const [name, render] of [
     ['heatmap', renderHeatmap],
     ['snake', renderSnake],
@@ -63,7 +75,7 @@ export function renderAll(grid, { out, label, minDays = MIN_ACTIVE_DAYS, timezon
   ]) {
     for (const theme of ['light', 'dark']) {
       const file = join(out, theme === 'light' ? `${name}.svg` : `${name}-dark.svg`);
-      writeFileSync(file, render(grid, { theme, label }));
+      writeFileSync(file, render(grid, { theme, label, ...snakeOpts }));
       files.push(file);
     }
   }
@@ -87,7 +99,16 @@ async function art(opts, client) {
   const minDays = Number(opts['min-days']);
   if (!Number.isInteger(minDays) || minDays < 0) throw new Error(`--min-days must be a whole number (got "${opts['min-days']}")`);
   const grid = buildGrid(counts, today, { window: opts.window, minWeeks: Number(opts['min-weeks']) });
-  const files = renderAll(grid, { out: opts.out, label, minDays, timezone });
+  const files = renderAll(grid, {
+    out: opts.out,
+    label,
+    minDays,
+    timezone,
+    snake: opts.snake,
+    snakeColor: opts['snake-color'],
+    snakeColorDark: opts['snake-color-dark'],
+    snakeHead: opts['snake-head'],
+  });
   const shown = grid.activeDays >= minDays ? 'snake' : 'card';
   console.log(`${opts.source} ${opts.target}: ${grid.total} ${label}, ${grid.activeDays} active days, ${grid.weeks.length} weeks from ${grid.start}, activity=${shown} -> ${files.length} files in ${opts.out}/`);
 }
@@ -129,6 +150,10 @@ async function main(argv) {
       'min-weeks': { type: 'string', default: '8' },
       'min-days': { type: 'string', default: String(MIN_ACTIVE_DAYS) },
       timezone: { type: 'string', default: DEFAULT_TIMEZONE },
+      snake: { type: 'string', default: DEFAULT_SNAKE },
+      'snake-color': { type: 'string', default: '' },
+      'snake-color-dark': { type: 'string', default: '' },
+      'snake-head': { type: 'string', default: '' },
     },
   });
   const client = createClient({ token: process.env.GITHUB_TOKEN || process.env.GH_TOKEN || '' });

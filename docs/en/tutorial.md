@@ -176,6 +176,32 @@ The images bring people in. Whether they star the repo depends on the words arou
 
 **Respect reduced motion.** The SVGs here stop animating under `prefers-reduced-motion`. If you add GIFs, keep them short and don't put more than one moving image in a single screen.
 
+## Pick a snake look
+
+The snake defaults to a ghost. Twelve side-view looks ship with it, and `daily` rotates them one per day, keyed on the grid's last day — the same run always renders the same look:
+
+```yaml
+- uses: HowardZlh/github-action-shares@v1
+  with:
+    snake: daily            # dragon, caterpillar, robot, dino, ghost, centipede,
+                            # shrimp, locomotive, rocket, beetle, tank, snail
+```
+
+Pin one look, recolour it, or replace just the head:
+
+```yaml
+- uses: HowardZlh/github-action-shares@v1
+  with:
+    snake: tank
+    snake-color: '#0969da'        # light SVGs
+    snake-color-dark: '#58a6ff'   # dark SVGs
+    snake-head: '<circle r="5" fill="#0969da"/><circle cx="2" cy="-1" r="1.6" fill="#fff"/>'
+```
+
+`snake-head` is drawn in a local box centred on `(0,0)`, facing `+x` with the belly down, roughly 15×11; turning and mirroring are handled for you. Only `rect`, `circle`, `ellipse`, `path`, `polygon` and `g` are allowed — a script, event handler, `href` or `url()` fails the run instead of being dropped. The trailing segments still come from `snake`. `classic` is the original top-down block, kept for old configs.
+
+At 1× the eyes and whiskers mostly disappear; what reads is the outline and the colours. Some heads reach a few pixels outside their cell (the locomotive's chimney, the shrimp's antennae) and overlap the neighbouring square, which is deliberate — the eaten square is under the head anyway.
+
 ## Troubleshooting
 
 | Symptom | Cause | Fix |

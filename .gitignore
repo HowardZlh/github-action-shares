@@ -3,3 +3,6 @@ dist/
 ci-dist/
 coverage/
 .DS_Store
+.idea/
+.workbuddy/
+*.miora

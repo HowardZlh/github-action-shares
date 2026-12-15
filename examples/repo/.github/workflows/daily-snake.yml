@@ -1,0 +1,49 @@
+# Copy to <your repo>/.github/workflows/daily-snake.yml
+# Same output as readme-showcase.yml, but the snake changes look every day:
+# `snake: daily` picks one of the twelve built-in looks from the grid's last day,
+# so the same run always renders the same look and a rerun never flips it.
+# The twelve: dragon, caterpillar, robot, dino, ghost, centipede, shrimp,
+# locomotive, rocket, beetle, tank, snail.
+name: Daily snake
+
+on:
+  schedule:
+    - cron: "41 4 * * *" # daily; pick another minute so not every repo hits the API at once
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-snake
+  cancel-in-progress: true
+
+jobs:
+  art:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # the heatmap counts commits from `git log`
+      - uses: HowardZlh/github-action-shares@v1
+        with:
+          source: repo
+          git-path: .
+          label: commits
+          window: auto
+          out-dir: dist
+          snake: daily # one look per day, rotating through all twelve
+          # snake-color: '#0969da'       # light SVGs
+          # snake-color-dark: '#58a6ff'  # dark SVGs
+          # Pin one look instead: snake: tank | ghost | snail | ...
+          # Custom head (only rect/circle/ellipse/path/polygon/g):
+          # snake-head: '<circle r="5" fill="#0969da"/><circle cx="2" cy="-1" r="1.6" fill="#fff"/>'
+      - uses: crazy-max/ghaction-github-pages@v5
+        with:
+          target_branch: output
+          build_dir: dist
+          keep_history: false
+          commit_message: "chore: refresh README showcase art"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

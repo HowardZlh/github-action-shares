@@ -178,6 +178,32 @@ README 里引用 `activity.svg`，不要直接引用 `snake.svg`：
 
 **照顾「减少动态效果」。**这里生成的 SVG 在 `prefers-reduced-motion` 下会停止动画。你自己加 GIF 的话，尽量短，一屏之内最多一张会动的图。
 
+## 换一条蛇
+
+蛇默认是幽灵（`ghost`）。内置 12 个侧视形象，`daily` 按天轮换，按格子最后一天取模——同一天重跑，出来的还是同一个形象：
+
+```yaml
+- uses: HowardZlh/github-action-shares@v1
+  with:
+    snake: daily            # dragon、caterpillar、robot、dino、ghost、centipede、
+                            # shrimp、locomotive、rocket、beetle、tank、snail
+```
+
+也可以钉死一个形象、给它换色，或者只换头部：
+
+```yaml
+- uses: HowardZlh/github-action-shares@v1
+  with:
+    snake: tank
+    snake-color: '#0969da'        # 浅色 SVG
+    snake-color-dark: '#58a6ff'   # 深色 SVG
+    snake-head: '<circle r="5" fill="#0969da"/><circle cx="2" cy="-1" r="1.6" fill="#fff"/>'
+```
+
+`snake-head` 画在以 `(0,0)` 为中心、朝 `+x`、腹部在下的局部坐标里，约 15×11，转向和镜像由框架处理。只允许 `rect`、`circle`、`ellipse`、`path`、`polygon`、`g`——出现脚本、事件属性、`href` 或 `url()` 会直接报错退出，不会被悄悄丢掉。后面的身体段仍然来自 `snake`。`classic` 是原来的俯视方块，留给老配置。
+
+1 倍尺寸下眼睛和触须基本看不见，起作用的是轮廓和配色。有些头部会伸出格子几像素（火车头的烟囱、虾的触须），压到相邻格子——这是有意的，被吃的那格本来就在头下面。
+
 ## 排错
 
 | 现象 | 原因 | 处理 |

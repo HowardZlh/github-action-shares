@@ -7,7 +7,7 @@ cover_image: https://raw.githubusercontent.com/HowardZlh/github-action-shares/ma
 canonical_url: https://github.com/HowardZlh/github-action-shares
 ---
 
-![A snake eating a year of daily contributions on a GitHub-style grid, heading for the nearest green square each time](https://raw.githubusercontent.com/HowardZlh/github-action-shares/main/docs/images/snake.gif)
+![A snake eating a year of daily contributions on a GitHub-style grid, heading for the nearest green square each time](https://raw.githubusercontent.com/HowardZlh/github-action-shares/output/demo/snake.gif)
 
 GitHub keeps a contribution calendar for user accounts and nothing else. A repository doesn't have one, and neither does an organization. That's why every contribution snake you've seen sits on somebody's profile page.
 

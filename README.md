@@ -15,7 +15,7 @@ A GitHub Action that draws a contribution heatmap, a snake that eats it, and a 3
 
 That snake is eating a year of [@HowardZlh](https://github.com/HowardZlh)'s contributions, redrawn every night by [`showcase.yml`](.github/workflows/showcase.yml). A two-month-old repo gets a grid that starts at its first commit instead of a year of empty squares, and a one-line summary until it has ten active days.
 
-**Jump to**: [What you get](#what-you-get) · [On real pages](#on-real-pages) · [Quick start](#quick-start-for-a-repository) · [Profile](#for-your-profile-readme) · [Organization](#for-an-organization-profile) · [Inputs](#inputs) · [Tutorial](docs/en/tutorial.md) · [How it works](#how-it-works)
+**Jump to**: [What you get](#what-you-get) · [Twelve snake looks](#twelve-snake-looks) · [On real pages](#on-real-pages) · [Quick start](#quick-start-for-a-repository) · [Profile](#for-your-profile-readme) · [Organization](#for-an-organization-profile) · [Inputs](#inputs) · [Tutorial](docs/en/tutorial.md) · [How it works](#how-it-works)
 
 ## What you get
 
@@ -44,6 +44,32 @@ All three charts draw the same daily numbers, so put **one** of them in a README
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/HowardZlh/github-action-shares/output/demo/skyline-dark.svg">
   <img alt="Isometric 3D skyline of a year of @HowardZlh's daily contributions with busiest day and longest streak" src="https://raw.githubusercontent.com/HowardZlh/github-action-shares/output/demo/skyline.svg">
 </picture>
+
+## Twelve snake looks
+
+The snake is not a row of blocks: it is a side-view character with a head that turns along its path, a body that never rotates (legs, wheels and windows stay upright), and a U-turn that mirrors instead of spinning, so the belly never ends up on top. Twelve looks ship with the action.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/snake-looks-dark.svg">
+  <img alt="The twelve snake looks crawling over a small contribution grid: dragon, caterpillar, robot, dino, ghost, centipede, shrimp, locomotive, rocket, beetle, tank and snail" src="docs/images/snake-looks.svg" width="728">
+</picture>
+
+| `snake:` | Head | Trailing segments |
+|:--|:--|:--|
+| `ghost` *(default)* | Dome, wavy hem, two black eyes | Same wavy bottom |
+| `dragon` | Long snout, two horns, amber eye | Rounded blocks with a belly band |
+| `caterpillar` | Round head, antennae, one big eye, a smile | Round balls |
+| `robot` | Square head, lens eye, antenna, jaw plate | Square blocks with a jaw plate |
+| `dino` | Short snout, a row of back spikes | Blocks with one small spike on top |
+| `centipede` | Flat head, long antennae, a pair of mandibles | Blocks with legs on both sides |
+| `shrimp` | Rostrum, long antennae, stalked eye, swimmerets | Arched shrimp segments |
+| `locomotive` | Chimney, boiler, cab, headlamp, cowcatcher | Equal-width carriages with wheels |
+| `rocket` | Nose cone and porthole | Body stages; only the tail gets fins and a flame |
+| `beetle` | Long horn breaking the outline, small thoracic horn | Wing-case domes with legs |
+| `tank` | Barrel, turret, tracks, antenna | Equal-width tracked cars |
+| `snail` | Eye stalks and a smile | Every segment is a foot cradling a shell that shrinks towards the tail |
+
+`classic` is the original top-down block, kept for old configs. Pick one with `snake:`, rotate them with `snake: daily`, recolour with `snake-color`, or replace just the head with `snake-head` — see [Pick a snake](#pick-a-snake).
 
 ## On real pages
 
@@ -147,6 +173,10 @@ Running live: [github.com/FailRouter](https://github.com/FailRouter).
 | `min-weeks` | `8` | art | narrowest grid when `window: auto` |
 | `min-days` | `10` | art | `activity.svg` is the snake from this many active days on, a one-line summary below it |
 | `timezone` | `UTC` | art | IANA time zone (e.g. `Asia/Shanghai`) whose calendar day is "today": the grid's last day, the git `--since` cutoff and `stats.json`'s `end`. History is not re-bucketed; GitHub's day buckets stay UTC |
+| `snake` | `ghost` | art | snake look: `ghost`, `daily` (rotates the twelve looks, one per day), or `classic`, `dragon`, `caterpillar`, `robot`, `dino`, `centipede`, `shrimp`, `locomotive`, `rocket`, `beetle`, `tank`, `snail` |
+| `snake-color` | — | art | `#rrggbb` replacing the snake colour in the light SVGs; outline and belly follow it |
+| `snake-color-dark` | — | art | `#rrggbb` replacing the snake colour in the dark SVGs |
+| `snake-head` | — | art | custom head as an SVG fragment centred on `(0,0)`, facing `+x`, belly down, about 15×11. Only `rect`, `circle`, `ellipse`, `path`, `polygon` and `g`; anything else fails the run. Body segments come from `snake` |
 | `out-dir` | `dist` | art | where the 8 SVGs and `stats.json` go |
 | `readme` | `README.md` | readme | file to rewrite |
 | `repos` | — | readme | comma-separated `owner/repo` list for the stars table |
@@ -160,6 +190,35 @@ Running live: [github.com/FailRouter](https://github.com/FailRouter).
 
 ```md
 ![Longest streak](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FOWNER%2FREPO%2Foutput%2Fstats.json&label=longest%20streak&query=%24.longest&suffix=%20days)
+```
+
+## Pick a snake
+
+`snake: ghost` is the default. `snake: daily` rotates the twelve side-view looks one per day, keyed on the grid's last day, so the same run always renders the same look:
+
+```yaml
+- uses: HowardZlh/github-action-shares@v1
+  with:
+    snake: daily
+```
+
+The twelve looks are `dragon`, `caterpillar`, `robot`, `dino`, `ghost`, `centipede`, `shrimp`, `locomotive`, `rocket`, `beetle`, `tank` and `snail`. `classic` is the original top-down block, kept for old configs.
+
+`snake-color` / `snake-color-dark` recolour whichever look you picked:
+
+```yaml
+  with:
+    snake: tank
+    snake-color: '#0969da'
+    snake-color-dark: '#58a6ff'
+```
+
+`snake-head` replaces only the head; the trailing segments still come from `snake`. The fragment is drawn in a local box centred on `(0,0)`, facing `+x` with the belly down, roughly 15×11 — the framework handles turning and mirroring. Scripts, event handlers, `href` and `url()` are rejected:
+
+```yaml
+  with:
+    snake: robot
+    snake-head: '<circle r="5" fill="#8250df"/><circle cx="2" cy="-1" r="1.6" fill="#fff"/>'
 ```
 
 ## How it works

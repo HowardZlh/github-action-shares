@@ -15,7 +15,7 @@
 
 上面这条蛇吃的是 [@HowardZlh](https://github.com/HowardZlh) 一年的贡献，[`showcase.yml`](.github/workflows/showcase.yml) 每晚重画一次。才建两个月的仓库，格子从第一次提交那周画起，不会摆出一整年的空格；活跃不满 10 天时只显示一行文字。
 
-**目录**：[能生成什么](#能生成什么) · [真实页面效果](#真实页面效果) · [仓库三步接入](#仓库三步接入) · [个人主页](#个人主页) · [组织主页](#组织主页) · [参数](#参数) · [教程](docs/zh-CN/tutorial.md) · [实现方式](#实现方式)
+**目录**：[能生成什么](#能生成什么) · [十二条蛇](#十二条蛇) · [真实页面效果](#真实页面效果) · [仓库三步接入](#仓库三步接入) · [个人主页](#个人主页) · [组织主页](#组织主页) · [参数](#参数) · [教程](docs/zh-CN/tutorial.md) · [实现方式](#实现方式)
 
 ## 能生成什么
 
@@ -44,6 +44,32 @@
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/HowardZlh/github-action-shares/output/demo/skyline-dark.svg">
   <img alt="@HowardZlh 一年每日贡献的 3D 等距柱状图，标出最忙的一天和最长连续天数" src="https://raw.githubusercontent.com/HowardZlh/github-action-shares/output/demo/skyline.svg">
 </picture>
+
+## 十二条蛇
+
+这条蛇不是一排方块，而是一个侧视形象：头部跟着路径转向，身体段永远不旋转（腿、轮子、车窗始终朝上），掉头用镜像而不是转 180°，所以腹部不会朝天。内置 12 个形象。
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/snake-looks-dark.svg">
+  <img alt="12 个贪吃蛇形象在一小块贡献格上爬行：dragon、caterpillar、robot、dino、ghost、centipede、shrimp、locomotive、rocket、beetle、tank、snail" src="docs/images/snake-looks.svg" width="728">
+</picture>
+
+| `snake:` | 头部 | 身体段 |
+|:--|:--|:--|
+| `ghost`（默认） | 圆顶、波浪下摆、两只黑眼 | 同样是波浪底 |
+| `dragon` | 长吻、双角、琥珀眼 | 带腹带的圆角节 |
+| `caterpillar` | 圆头、触角、一只大眼、笑纹 | 圆球节 |
+| `robot` | 方头、镜头眼、天线、下颚板 | 带下颚板的方节 |
+| `dino` | 短吻、背上锯齿刺 | 顶上带一根小刺的节 |
+| `centipede` | 扁头、长触角、一对大颚 | 两侧出腿的节 |
+| `shrimp` | 额剑、长触须、柄眼、腹足 | 弓形虾节 |
+| `locomotive` | 烟囱、锅炉、驾驶室、车灯、排障器 | 等宽车厢，带轮子 |
+| `rocket` | 头锥加舷窗 | 箭体段，只有尾节有尾鳍和尾焰 |
+| `beetle` | 前伸长角破轮廓，胸节小角 | 带腿的鞘翅节 |
+| `tank` | 炮管、炮塔、履带、天线 | 等宽履带车 |
+| `snail` | 眼柄、笑纹 | 每节都是腹足托着一个逐节收小的螺壳 |
+
+`classic` 是原来的俯视方块，留给老配置。用 `snake:` 钉死一个，`snake: daily` 按天轮换，`snake-color` 换色，`snake-head` 只换头部——详见[换一条蛇](#换一条蛇)。
 
 ## 真实页面效果
 
@@ -147,6 +173,10 @@ jobs:
 | `min-weeks` | `8` | art | `window: auto` 时格子最窄几周 |
 | `min-days` | `10` | art | 活跃满这么多天，`activity.svg` 才是贪吃蛇，之前是一行文字摘要 |
 | `timezone` | `UTC` | art | IANA 时区名（如 `Asia/Shanghai`），决定哪一天算「今天」：格子最后一天、git `--since` 的基准日和 `stats.json` 的 `end`。不会重分历史数据，GitHub 的日桶仍是 UTC |
+| `snake` | `ghost` | art | 蛇的形象：`ghost`、`daily`（12 个形象按天轮换），或 `classic`、`dragon`、`caterpillar`、`robot`、`dino`、`centipede`、`shrimp`、`locomotive`、`rocket`、`beetle`、`tank`、`snail` |
+| `snake-color` | — | art | `#rrggbb`，替换浅色 SVG 里的蛇色，描边和腹部跟着变 |
+| `snake-color-dark` | — | art | `#rrggbb`，替换深色 SVG 里的蛇色 |
+| `snake-head` | — | art | 自定义头部 SVG 片段：以 `(0,0)` 为中心、朝 `+x`、腹部在下，约 15×11。只允许 `rect`、`circle`、`ellipse`、`path`、`polygon`、`g`，其他一律报错退出。身体段沿用 `snake` |
 | `out-dir` | `dist` | art | 8 张 SVG 和 `stats.json` 的输出目录 |
 | `readme` | `README.md` | readme | 要改写的文件 |
 | `repos` | — | readme | 项目表里的仓库，逗号分隔的 `owner/repo` |
@@ -160,6 +190,35 @@ jobs:
 
 ```md
 ![Longest streak](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FOWNER%2FREPO%2Foutput%2Fstats.json&label=longest%20streak&query=%24.longest&suffix=%20days)
+```
+
+## 换一条蛇
+
+默认是 `snake: ghost`。`snake: daily` 让 12 个侧视形象按天轮换，按格子最后一天取模，所以同一天重跑结果一致：
+
+```yaml
+- uses: HowardZlh/github-action-shares@v1
+  with:
+    snake: daily
+```
+
+12 个形象是 `dragon`、`caterpillar`、`robot`、`dino`、`ghost`、`centipede`、`shrimp`、`locomotive`、`rocket`、`beetle`、`tank`、`snail`。`classic` 是原来的俯视方块，留给老配置。
+
+`snake-color` / `snake-color-dark` 给选定的形象换色：
+
+```yaml
+  with:
+    snake: tank
+    snake-color: '#0969da'
+    snake-color-dark: '#58a6ff'
+```
+
+`snake-head` 只换头部，后面的身体段仍然来自 `snake`。片段画在以 `(0,0)` 为中心、朝 `+x`、腹部在下的局部坐标里，约 15×11，转向和镜像由框架处理。脚本、事件属性、`href`、`url()` 都会被拒绝：
+
+```yaml
+  with:
+    snake: robot
+    snake-head: '<circle r="5" fill="#8250df"/><circle cx="2" cy="-1" r="1.6" fill="#fff"/>'
 ```
 
 ## 实现方式
