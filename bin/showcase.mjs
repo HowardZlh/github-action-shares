@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Usage:
 //   showcase.mjs art    --source repo|org|user --target <owner/repo|org|user> [--git <dir>] [--out dist] [--label commits]
-//                       [--window year|auto] [--min-weeks 8] [--min-days 10]
+//                       [--window year|auto] [--min-weeks 8] [--min-days 10] [--timezone UTC]
 //   showcase.mjs readme --file README.md [--repos a/b,c/d] [--org <org>] [--activity users:<login>|orgs:<org>] [--limit 8]
 // Token: GITHUB_TOKEN or GH_TOKEN.
 
@@ -9,7 +9,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
-import { buildGrid, countDates, fromCommitActivity, fromContributionCalendar, mergeCounts } from '../src/calendar.js';
+import { DAY_MS, DEFAULT_TIMEZONE, buildGrid, countDates, fromCommitActivity, fromContributionCalendar, isoDate, mergeCounts, todayIn } from '../src/calendar.js';
 import { createClient } from '../src/github.js';
 import { hasBlock, renderActivity, renderRepoTable, replaceBlock } from '../src/readme.js';
 import { MIN_ACTIVE_DAYS, renderCard } from '../src/render/card.js';
@@ -19,9 +19,9 @@ import { renderSnake } from '../src/render/snake.js';
 
 const list = (s) => (s ? s.split(/[\s,]+/).filter(Boolean) : []);
 
-export async function loadCounts({ source, target, git, client }) {
+export async function loadCounts({ source, target, git, client, timeZone = DEFAULT_TIMEZONE }) {
   if (source === 'repo' && git) {
-    const since = new Date(Date.now() - 380 * 86_400_000).toISOString().slice(0, 10);
+    const since = isoDate(new Date(todayIn(timeZone).getTime() - 380 * DAY_MS));
     const out = execFileSync('git', ['-C', git, 'log', `--since=${since}`, '--format=%as'], { encoding: 'utf8' });
     return countDates(out.split('\n'));
   }
@@ -52,7 +52,7 @@ export async function loadCounts({ source, target, git, client }) {
  * `minDays` active days, a two-line text card before that. A README that points
  * at activity.svg never shows a near-empty grid and never needs editing.
  */
-export function renderAll(grid, { out, label, minDays = MIN_ACTIVE_DAYS }) {
+export function renderAll(grid, { out, label, minDays = MIN_ACTIVE_DAYS, timezone = DEFAULT_TIMEZONE }) {
   mkdirSync(out, { recursive: true });
   const files = [];
   for (const [name, render] of [
@@ -68,19 +68,26 @@ export function renderAll(grid, { out, label, minDays = MIN_ACTIVE_DAYS }) {
     }
   }
   const { weeks, cells, ...stats } = grid;
-  writeFileSync(join(out, 'stats.json'), `${JSON.stringify(stats, null, 2)}\n`);
+  writeFileSync(join(out, 'stats.json'), `${JSON.stringify({ ...stats, timezone }, null, 2)}\n`);
   files.push(join(out, 'stats.json'));
   return files;
 }
 
 async function art(opts, client) {
   if (!opts.target) throw new Error('--target is required');
-  const counts = await loadCounts({ ...opts, client });
+  const timezone = opts.timezone || DEFAULT_TIMEZONE;
+  let today;
+  try {
+    today = todayIn(timezone);
+  } catch {
+    throw new Error(`--timezone must be an IANA time zone (got "${opts.timezone}")`);
+  }
+  const counts = await loadCounts({ ...opts, client, timeZone: timezone });
   const label = opts.label || (opts.source === 'user' ? 'contributions' : 'commits');
   const minDays = Number(opts['min-days']);
   if (!Number.isInteger(minDays) || minDays < 0) throw new Error(`--min-days must be a whole number (got "${opts['min-days']}")`);
-  const grid = buildGrid(counts, new Date(), { window: opts.window, minWeeks: Number(opts['min-weeks']) });
-  const files = renderAll(grid, { out: opts.out, label, minDays });
+  const grid = buildGrid(counts, today, { window: opts.window, minWeeks: Number(opts['min-weeks']) });
+  const files = renderAll(grid, { out: opts.out, label, minDays, timezone });
   const shown = grid.activeDays >= minDays ? 'snake' : 'card';
   console.log(`${opts.source} ${opts.target}: ${grid.total} ${label}, ${grid.activeDays} active days, ${grid.weeks.length} weeks from ${grid.start}, activity=${shown} -> ${files.length} files in ${opts.out}/`);
 }
@@ -121,6 +128,7 @@ async function main(argv) {
       window: { type: 'string', default: 'year' },
       'min-weeks': { type: 'string', default: '8' },
       'min-days': { type: 'string', default: String(MIN_ACTIVE_DAYS) },
+      timezone: { type: 'string', default: DEFAULT_TIMEZONE },
     },
   });
   const client = createClient({ token: process.env.GITHUB_TOKEN || process.env.GH_TOKEN || '' });

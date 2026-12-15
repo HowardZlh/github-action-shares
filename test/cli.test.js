@@ -73,6 +73,27 @@ test('CLI fails loudly with a GitHub Actions error annotation', () => {
   const art = (...a) => execFileSync('node', [BIN, 'art', '--source', 'repo', '--target', 'o/r', '--git', dir, '--out', join(dir, 'd'), ...a], { stdio: 'pipe' });
   assert.throws(() => art('--min-days', 'ten'), (err) => String(err.stderr).includes('--min-days must be a whole number'));
   assert.throws(() => art('--window', 'month'), (err) => String(err.stderr).includes('window must be year or auto'));
+  assert.throws(() => art('--timezone', 'Mars/Olympus'), (err) => String(err.stderr).includes('--timezone must be an IANA time zone'));
+  assert.throws(() => art('--timezone', '+08:00'), (err) => String(err.stderr).includes('--timezone must be an IANA time zone'));
+});
+
+test('CLI --timezone picks which day counts as today and records it in stats.json', () => {
+  const { dir } = gitRepo();
+  const out = join(dir, 'tz-dist');
+  const dayIn = (tz) => {
+    const parts = new Intl.DateTimeFormat('en-US', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date());
+    const p = (type) => parts.find((x) => x.type === type).value;
+    return `${p('year')}-${p('month')}-${p('day')}`;
+  };
+  const art = (...a) => execFileSync('node', [BIN, 'art', '--source', 'repo', '--target', 'o/r', '--git', dir, '--out', out, ...a], { encoding: 'utf8' });
+  art('--timezone', 'Asia/Tokyo');
+  const tokyo = JSON.parse(readFileSync(join(out, 'stats.json'), 'utf8'));
+  assert.equal(tokyo.timezone, 'Asia/Tokyo');
+  assert.equal(tokyo.end, dayIn('Asia/Tokyo'));
+  art();
+  const utc = JSON.parse(readFileSync(join(out, 'stats.json'), 'utf8'));
+  assert.equal(utc.timezone, 'UTC');
+  assert.equal(utc.end, new Date().toISOString().slice(0, 10));
 });
 
 test('CLI readme leaves files without markers untouched', () => {

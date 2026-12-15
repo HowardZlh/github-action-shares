@@ -146,6 +146,7 @@ jobs:
 | `window` | `year` | art | `year`：最近 53 周；`auto`：从第一个活跃日所在的那周开始，至少 `min-weeks` 周宽。不满一年的仓库和组织用它 |
 | `min-weeks` | `8` | art | `window: auto` 时格子最窄几周 |
 | `min-days` | `10` | art | 活跃满这么多天，`activity.svg` 才是贪吃蛇，之前是一行文字摘要 |
+| `timezone` | `UTC` | art | IANA 时区名（如 `Asia/Shanghai`），决定哪一天算「今天」：格子最后一天、git `--since` 的基准日和 `stats.json` 的 `end`。不会重分历史数据，GitHub 的日桶仍是 UTC |
 | `out-dir` | `dist` | art | 8 张 SVG 和 `stats.json` 的输出目录 |
 | `readme` | `README.md` | readme | 要改写的文件 |
 | `repos` | — | readme | 项目表里的仓库，逗号分隔的 `owner/repo` |
@@ -155,7 +156,7 @@ jobs:
 | `skip-repos` | — | readme | 不出现在动态里的仓库 |
 | `token` | `github.token` | 两者 | 默认值就够；`source: user` 要用它调 GraphQL |
 
-`art` 产出 `heatmap.svg`、`snake.svg`、`skyline.svg`、`activity.svg`，各带一个 `-dark` 版本，外加一份 `stats.json`：总数、最忙的一天、活跃天数、最长和当前连续天数、第一个和最后一个活跃日、窗口类型。想在 README 里放一个会自己更新的数字，用 shields 的动态徽章读它：
+`art` 产出 `heatmap.svg`、`snake.svg`、`skyline.svg`、`activity.svg`，各带一个 `-dark` 版本，外加一份 `stats.json`：总数、最忙的一天、活跃天数、最长和当前连续天数、第一个和最后一个活跃日、窗口类型和时区。想在 README 里放一个会自己更新的数字，用 shields 的动态徽章读它：
 
 ```md
 ![Longest streak](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FOWNER%2FREPO%2Foutput%2Fstats.json&label=longest%20streak&query=%24.longest&suffix=%20days)

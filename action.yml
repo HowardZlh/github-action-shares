@@ -33,6 +33,9 @@ inputs:
   min-days:
     description: "art only: activity.svg is the snake from this many active days on, a two-line text card below it"
     default: "10"
+  timezone:
+    description: "art only: IANA time zone (e.g. Asia/Shanghai) whose calendar day is 'today' for the grid end, the git --since cutoff and stats.json end. Does not re-bucket history; UTC keeps output identical on every runner"
+    default: UTC
   readme:
     description: "readme only: file to rewrite"
     default: README.md
@@ -71,6 +74,7 @@ runs:
         IN_WINDOW: ${{ inputs.window }}
         IN_MIN_WEEKS: ${{ inputs.min-weeks }}
         IN_MIN_DAYS: ${{ inputs.min-days }}
+        IN_TIMEZONE: ${{ inputs.timezone }}
         IN_README: ${{ inputs.readme }}
         IN_REPOS: ${{ inputs.repos }}
         IN_ORG: ${{ inputs.org }}
@@ -82,7 +86,7 @@ runs:
         bin="$GITHUB_ACTION_PATH/bin/showcase.mjs"
         if [ "$IN_COMMAND" = "art" ]; then
           node "$bin" art --source "$IN_SOURCE" --target "$IN_TARGET" --git "$IN_GIT" --label "$IN_LABEL" --out "$IN_OUT" \
-            --window "$IN_WINDOW" --min-weeks "$IN_MIN_WEEKS" --min-days "$IN_MIN_DAYS"
+            --window "$IN_WINDOW" --min-weeks "$IN_MIN_WEEKS" --min-days "$IN_MIN_DAYS" --timezone "$IN_TIMEZONE"
         else
           node "$bin" readme --file "$IN_README" --repos "$IN_REPOS" --org "$IN_ORG" \
             --activity "$IN_ACTIVITY" --limit "$IN_LIMIT" --skip-repos "$IN_SKIP"

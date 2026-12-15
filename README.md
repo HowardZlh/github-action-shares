@@ -146,6 +146,7 @@ Running live: [github.com/FailRouter](https://github.com/FailRouter).
 | `window` | `year` | art | `year`: the last 53 weeks. `auto`: from the week of the first active day, at least `min-weeks` wide; use it for repos and orgs younger than a year |
 | `min-weeks` | `8` | art | narrowest grid when `window: auto` |
 | `min-days` | `10` | art | `activity.svg` is the snake from this many active days on, a one-line summary below it |
+| `timezone` | `UTC` | art | IANA time zone (e.g. `Asia/Shanghai`) whose calendar day is "today": the grid's last day, the git `--since` cutoff and `stats.json`'s `end`. History is not re-bucketed; GitHub's day buckets stay UTC |
 | `out-dir` | `dist` | art | where the 8 SVGs and `stats.json` go |
 | `readme` | `README.md` | readme | file to rewrite |
 | `repos` | — | readme | comma-separated `owner/repo` list for the stars table |
@@ -155,7 +156,7 @@ Running live: [github.com/FailRouter](https://github.com/FailRouter).
 | `skip-repos` | — | readme | `owner/repo` list to leave out of the activity list |
 | `token` | `github.token` | both | the default is enough; `source: user` needs it for GraphQL |
 
-`art` writes `heatmap.svg`, `snake.svg`, `skyline.svg`, `activity.svg`, the same four with `-dark`, and `stats.json` with the total, the busiest day, the streaks, the first and last active day and the window. Quote a number from it in a live badge:
+`art` writes `heatmap.svg`, `snake.svg`, `skyline.svg`, `activity.svg`, the same four with `-dark`, and `stats.json` with the total, the busiest day, the streaks, the first and last active day, the window and the timezone. Quote a number from it in a live badge:
 
 ```md
 ![Longest streak](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FOWNER%2FREPO%2Foutput%2Fstats.json&label=longest%20streak&query=%24.longest&suffix=%20days)
