@@ -37,6 +37,13 @@ jobs:
           source: user
           target: HowardZlh
           out-dir: dist/demo
+          snake: daily # the README's showcase snake changes look every day
+      # The article's GIFs live on the output branch too, so the look rotates
+      # daily without a single commit to main. Chrome and ffmpeg ship with the runner.
+      - name: Render the showcase snake as GIFs
+        run: |
+          node bin/gif.mjs dist/demo/snake.svg dist/demo/snake.gif --fps 8 --frames 96
+          node bin/gif.mjs dist/demo/snake-dark.svg dist/demo/snake-dark.gif --fps 8 --frames 96
       - uses: crazy-max/ghaction-github-pages@v5
         with:
           target_branch: output
