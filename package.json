@@ -11,6 +11,7 @@
   "scripts": {
     "test": "node --test",
     "coverage": "node --test --experimental-test-coverage --test-coverage-lines=90 --test-coverage-branches=80 --test-coverage-include='src/**'",
-    "demo": "node bin/showcase.mjs art --source repo --target local --git . --out dist"
+    "demo": "node bin/showcase.mjs art --source repo --target local --git . --out dist",
+    "looks": "node bin/looks.mjs --out docs/images"
   }
 }
