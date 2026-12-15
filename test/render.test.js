@@ -19,8 +19,23 @@ const counts = new Map();
 for (let i = 0; i < 300; i += 3) counts.set(new Date(TODAY - i * 86_400_000).toISOString().slice(0, 10), (i % 7) + 1);
 const grid = buildGrid(counts, TODAY);
 
-/** Well-formedness without dependencies: xmllint when present, else a tag balance check. */
+/**
+ * Well-formedness without dependencies. The tag walk always runs, so local and
+ * CI behave the same; xmllint is an extra pass when it happens to be installed.
+ */
 function assertWellFormed(svg) {
+  // A tag walk over the markup, skipping comments. Attribute values are
+  // consumed as units so a '>' inside one cannot end the tag early.
+  const stack = [];
+  for (const [, closing, name, attrs] of svg.replace(/<!--[\s\S]*?-->/g, '').matchAll(/<(\/?)([a-z][a-z0-9]*)((?:[^>"']|"[^"]*"|'[^']*')*)>/g)) {
+    if (closing) {
+      assert.equal(stack.pop(), name, `</${name}> closes the wrong element`);
+    } else if (!attrs.trimEnd().endsWith('/')) {
+      stack.push(name);
+    }
+  }
+  assert.deepEqual(stack, [], 'every element is closed');
+
   const dir = mkdtempSync(join(tmpdir(), 'svg-'));
   const file = join(dir, 'x.svg');
   writeFileSync(file, svg);
@@ -28,11 +43,16 @@ function assertWellFormed(svg) {
     execFileSync('xmllint', ['--noout', file], { stdio: 'pipe' });
   } catch (err) {
     if (err.code !== 'ENOENT') throw new Error(String(err.stderr));
-    const open = (svg.match(/<[a-z][^>]*[^/]>/g) ?? []).length;
-    const close = (svg.match(/<\/[a-z]+>/g) ?? []).length;
-    assert.equal(open, close);
   }
 }
+
+test('the well-formedness check rejects unbalanced and misnested markup', () => {
+  assert.doesNotThrow(() => assertWellFormed('<svg><g><rect x="1"/></g></svg>'));
+  assert.doesNotThrow(() => assertWellFormed('<svg><g/><rect data-x="a>b"/></svg>'), 'a > inside an attribute value is not the end of the tag');
+  assert.throws(() => assertWellFormed('<svg><g></svg>'), /closes the wrong element/);
+  assert.throws(() => assertWellFormed('<svg><rect x="1"></svg>'), /closes the wrong element/);
+  assert.throws(() => assertWellFormed('<svg><g>'), /every element is closed/);
+});
 
 for (const [name, render] of [
   ['heatmap', renderHeatmap],
