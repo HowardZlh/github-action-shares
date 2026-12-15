@@ -36,6 +36,18 @@ inputs:
   timezone:
     description: "art only: IANA time zone (e.g. Asia/Shanghai) whose calendar day is 'today' for the grid end, the git --since cutoff and stats.json end. Does not re-bucket history; UTC keeps output identical on every runner"
     default: UTC
+  snake:
+    description: "art only: snake look. ghost (default), daily = rotate the twelve looks one per day, or one of classic, dragon, caterpillar, robot, dino, ghost, centipede, shrimp, rocket, beetle, tank, snail"
+    default: ghost
+  snake-color:
+    description: "art only: #rrggbb replacing the snake colour in the light SVGs; outline and belly follow it"
+    default: ""
+  snake-color-dark:
+    description: "art only: #rrggbb replacing the snake colour in the dark SVGs"
+    default: ""
+  snake-head:
+    description: "art only: custom head as an SVG fragment centred on (0,0), facing +x, belly down, about 15x11. Only rect, circle, ellipse, path, polygon and g; no scripts, handlers, href or url(). Body segments come from the snake look"
+    default: ""
   readme:
     description: "readme only: file to rewrite"
     default: README.md
@@ -75,6 +87,10 @@ runs:
         IN_MIN_WEEKS: ${{ inputs.min-weeks }}
         IN_MIN_DAYS: ${{ inputs.min-days }}
         IN_TIMEZONE: ${{ inputs.timezone }}
+        IN_SNAKE: ${{ inputs.snake }}
+        IN_SNAKE_COLOR: ${{ inputs.snake-color }}
+        IN_SNAKE_COLOR_DARK: ${{ inputs.snake-color-dark }}
+        IN_SNAKE_HEAD: ${{ inputs.snake-head }}
         IN_README: ${{ inputs.readme }}
         IN_REPOS: ${{ inputs.repos }}
         IN_ORG: ${{ inputs.org }}
@@ -86,7 +102,8 @@ runs:
         bin="$GITHUB_ACTION_PATH/bin/showcase.mjs"
         if [ "$IN_COMMAND" = "art" ]; then
           node "$bin" art --source "$IN_SOURCE" --target "$IN_TARGET" --git "$IN_GIT" --label "$IN_LABEL" --out "$IN_OUT" \
-            --window "$IN_WINDOW" --min-weeks "$IN_MIN_WEEKS" --min-days "$IN_MIN_DAYS" --timezone "$IN_TIMEZONE"
+            --window "$IN_WINDOW" --min-weeks "$IN_MIN_WEEKS" --min-days "$IN_MIN_DAYS" --timezone "$IN_TIMEZONE" \
+            --snake "$IN_SNAKE" --snake-color "$IN_SNAKE_COLOR" --snake-color-dark "$IN_SNAKE_COLOR_DARK" --snake-head "$IN_SNAKE_HEAD"
         else
           node "$bin" readme --file "$IN_README" --repos "$IN_REPOS" --org "$IN_ORG" \
             --activity "$IN_ACTIVITY" --limit "$IN_LIMIT" --skip-repos "$IN_SKIP"

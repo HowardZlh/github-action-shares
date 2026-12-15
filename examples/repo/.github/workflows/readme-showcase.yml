@@ -35,6 +35,8 @@ jobs:
           label: commits
           window: auto # start at the first commit, at least 8 weeks wide
           out-dir: dist
+          # snake: ghost             # default look; daily rotates all twelve
+          # snake-color: '#0969da'   # recolour the light SVGs
       - uses: crazy-max/ghaction-github-pages@v5
         with:
           target_branch: output

@@ -66,6 +66,21 @@ test('CLI art end to end on a local repo', () => {
   assert.match(auto, /6 weeks from .* activity=snake/);
 });
 
+test('CLI passes the snake look, colours and custom head through to the SVGs', () => {
+  const { dir } = gitRepo();
+  const out = join(dir, 'snake-dist');
+  const art = (...a) => execFileSync('node', [BIN, 'art', '--source', 'repo', '--target', 'o/r', '--git', dir, '--out', out, ...a], { encoding: 'utf8' });
+  art('--snake', 'ghost', '--snake-color', '#ff0000', '--snake-color-dark', '#0000ff', '--snake-head', '<circle r="4"/>');
+  const light = readFileSync(join(out, 'snake.svg'), 'utf8');
+  const dark = readFileSync(join(out, 'snake-dark.svg'), 'utf8');
+  assert.ok(light.includes('#ff0000') && !light.includes('#0000ff'));
+  assert.ok(dark.includes('#0000ff') && !dark.includes('#ff0000'));
+  assert.ok(light.includes('<circle r="4"/>'));
+  assert.throws(() => art('--snake', 'nope'), (err) => String(err.stderr).includes('unknown snake "nope"'));
+  assert.throws(() => art('--snake-color', 'red'), (err) => String(err.stderr).includes('snake colour must be #rrggbb'));
+  assert.throws(() => art('--snake-head', '<script>x</script>'), (err) => String(err.stderr).includes('snake-head contains a forbidden construct'));
+});
+
 test('CLI fails loudly with a GitHub Actions error annotation', () => {
   assert.throws(() => execFileSync('node', [BIN, 'dance'], { stdio: 'pipe' }), (err) => String(err.stderr).includes('::error::first argument must be'));
   assert.throws(() => execFileSync('node', [BIN, 'art'], { stdio: 'pipe' }), (err) => String(err.stderr).includes('--target is required'));
